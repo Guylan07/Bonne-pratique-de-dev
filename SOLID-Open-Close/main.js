@@ -7,29 +7,21 @@ function formatPrice(value) {
   return value.toFixed(2).replace('.', ',') + ' €';
 }
 
-// Version non OCP : if / else partout
-function calculateShippingCost(type, orderAmount) {
-  if (type === 'standard') {
-    if (orderAmount >= 50) {
-      return 0;
-    } else {
-      return 4.99;
-    }
-  } else if (type === 'express') {
-    if (orderAmount >= 100) {
-      return 0;
-    } else {
-      return 9.99;
-    }
-  } else if (type === 'pickup') {
-    if (orderAmount >= 30) {
-      return 0;
-    } else {
-      return 2.99;
-    }
-  } else {
+const shippingStrategies = {
+  standard: (amount) => (amount >= 50 ? 0 : 4.99),
+  express: (amount) => (amount >= 100 ? 0 : 9.99),
+  pickup: (amount) => (amount >= 30 ? 0 : 2.99),
+};
+
+function calculateShippingCost(type, amount) {
+  const strategy = shippingStrategies[type];
+
+  if (!strategy) {
+    console.warn('Type de livraison inconnu, frais = 0');
     return 0;
   }
+
+  return strategy(amount);
 }
 
 calcButton.addEventListener('click', () => {

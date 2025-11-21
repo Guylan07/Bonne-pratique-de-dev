@@ -1,151 +1,67 @@
 const tasks = [
-  { id: 1, title: 'Mettre à jour le README', completed: false },
-  { id: 2, title: 'Corriger le bug du formulaire', completed: true },
-  { id: 3, title: 'Revoir les PRs en attente', completed: false },
-  { id: 4, title: 'Nettoyer le CSS', completed: true }
+  { id: 1, title: "Mettre à jour le README", completed: false },
+  { id: 2, title: "Corriger le bug du formulaire", completed: true },
+  { id: 3, title: "Revoir les PRs en attente", completed: false },
+  { id: 4, title: "Nettoyer le CSS", completed: true },
 ];
 
-const tasksListEl = document.querySelector('#tasks-list');
-const emptyStateEl = document.querySelector('#empty-state');
+const tasksListEl = document.querySelector("#tasks-list");
+const emptyStateEl = document.querySelector("#empty-state");
 
-const filterAllBtn = document.querySelector('#filter-all-btn');
-const filterActiveBtn = document.querySelector('#filter-active-btn');
-const filterCompletedBtn = document.querySelector('#filter-completed-btn');
+const filterAllBtn = document.querySelector("#filter-all-btn");
+const filterActiveBtn = document.querySelector("#filter-active-btn");
+const filterCompletedBtn = document.querySelector("#filter-completed-btn");
 
 const FILTERS = {
-  all: {
-    id: 'all',
-    label: 'Toutes les tâches',
-    predicate: function (task) {
-      return true;
-    }
-  },
-  active: {
-    id: 'active',
-    label: 'Tâches en cours',
-    predicate: function (task) {
-      if (task.completed === true) {
-        return false;
-      } else {
-        return true;
-      }
-    }
-  },
-  completed: {
-    id: 'completed',
-    label: 'Tâches terminées',
-    predicate: function (task) {
-      if (task.completed === true) {
-        return true;
-      } else {
-        return false;
-      }
-    }
-  }
+  all: (task) => true,
+  active: (task) => !task.completed,
+  completed: (task) => task.completed,
 };
 
-let currentFilterName = 'all';
+const EMPTY_MESSAGES = {
+  all: "Aucune tâche à afficher.",
+  active: "Aucune tâche en cours.",
+  completed: "Aucune tâche terminée.",
+};
 
-function getFilterDefinition(filterName) {
-  if (filterName === 'all') {
-    return FILTERS.all;
-  } else if (filterName === 'active') {
-    return FILTERS.active;
-  } else if (filterName === 'completed') {
-    return FILTERS.completed;
-  } else {
-    // en théorie on ne devrait jamais passer ici
-    return FILTERS.all;
-  }
+let currentFilterName = "all";
+
+function updateTasksList(filterName = currentFilterName) {
+  currentFilterName = filterName;
+
+  const predicate = FILTERS[filterName] || FILTERS.all;
+  const filteredTasks = tasks.filter(predicate);
+
+  renderTasks(filteredTasks);
 }
 
-function updateTasksList(filterName) {
-  if (typeof filterName !== 'string') {
-    filterName = currentFilterName;
-  }
-
-  const filterDefinition = getFilterDefinition(filterName);
-
-  const filteredTasks = [];
-  for (let i = 0; i < tasks.length; i++) {
-    const task = tasks[i];
-    const predicate = filterDefinition.predicate;
-
-    if (typeof predicate === 'function') {
-      const result = predicate(task);
-      if (result === true) {
-        filteredTasks.push(task);
-      } else {
-        // ne rien faire
-      }
-    } else {
-      // pas de predicate, on affiche tout
-      filteredTasks.push(task);
-    }
-  }
-
-  renderTasks(filteredTasks, filterDefinition);
-}
-
-function renderTasks(filteredTasks, filterDefinition) {
-  // vider le DOM
-  while (tasksListEl.firstChild) {
-    tasksListEl.removeChild(tasksListEl.firstChild);
-  }
+function renderTasks(filteredTasks) {
+  tasksListEl.innerHTML = ""; // plus simple que removeChild dans une boucle
 
   if (filteredTasks.length === 0) {
-    let message = 'Aucune tâche à afficher.';
-
-    if (filterDefinition && filterDefinition.id === 'active') {
-      message = 'Aucune tâche en cours.';
-    } else if (filterDefinition && filterDefinition.id === 'completed') {
-      message = 'Aucune tâche terminée.';
-    }
-
-    emptyStateEl.textContent = message;
-    emptyStateEl.style.display = 'block';
-
+    emptyStateEl.textContent = EMPTY_MESSAGES[currentFilterName];
+    emptyStateEl.style.display = "block";
     return;
-  } else {
-    emptyStateEl.style.display = 'none';
   }
 
-  for (let i = 0; i < filteredTasks.length; i++) {
-    const task = filteredTasks[i];
+  emptyStateEl.style.display = "none";
 
-    const li = document.createElement('li');
-    li.className = 'task-item';
+  filteredTasks.forEach((task) => {
+    const li = document.createElement("li");
+    li.className = "task-item";
 
-    const titleSpan = document.createElement('span');
-    titleSpan.textContent = task.title;
-
-    if (task.completed === true) {
-      li.classList.add('task-completed');
-    } else if (task.completed === false) {
-      // ne rien faire de spécial
+    if (task.completed) {
+      li.classList.add("task-completed");
     }
 
-    li.appendChild(titleSpan);
+    li.innerHTML = `<span>${task.title}</span>`;
     tasksListEl.appendChild(li);
-  }
+  });
 }
 
-function handleFilterClick(nextFilterName) {
-  currentFilterName = nextFilterName;
-  updateTasksList(nextFilterName);
-}
-
-filterAllBtn.addEventListener('click', function () {
-  handleFilterClick('all');
-});
-
-filterActiveBtn.addEventListener('click', function () {
-  handleFilterClick('active');
-});
-
-filterCompletedBtn.addEventListener('click', function () {
-  handleFilterClick('completed');
-});
+filterAllBtn.addEventListener("click", () => updateTasksList("all"));
+filterActiveBtn.addEventListener("click", () => updateTasksList("active"));
+filterCompletedBtn.addEventListener("click", () => updateTasksList("completed"));
 
 // affichage initial
-updateTasksList('all');
+updateTasksList();
